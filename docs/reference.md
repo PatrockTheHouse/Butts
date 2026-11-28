@@ -225,6 +225,16 @@ style and only the 4×4 blocks under the chosen cells re-encoded (`splice_blocks
 byte-identical); `free_cells` lists the unused grid cells (rightmost column first). Diagnostics seen in game:
 a known icon whose texture is missing draws a **green square in the HUD** and nothing in the inventory.
 
+**Where the inventory/HUD icon actually comes from (ER 1.1x, verified on a live install):** not the sheets. A
+vanilla icon repainted inside `SB_Icon_00` of the loaded `01_common.tpf.dcx` (Mod Engine's debug log proved the
+file loaded) stayed vanilla in both the inventory grid and the HUD strip; an id with sheet entries but no per-item
+picture showed as an empty slot / green square. The per-item pictures are `menu/hi/00_solo.tpfbhd` + `.tpfbdt`
+(BXF4; `00_Solo\MENU_Knowledge_<id>.tpf.dcx`, one single-texture TPF each, 1024×1024 BC7 no mips, DCX; ~4200
+vanilla entries, 1.4 GB), requested by path (`data0:/menu/hi/00_solo.tpfbhd`), so Mod Engine can serve a modified
+pair from the mod folder. Mods that add items (Clever's Moveset Modpack, Gideon-deployed mods) ship a Knowledge
+picture per new icon id. Supply both the sheet entry and the picture for a new icon (`tools/bxf4.py` appends to the
+player's own pair; the data file is too large to redistribute).
+
 ## 4. Ashes of War (verified in regulation + HKS)
 * Gem (`EquipParamGem`) → `swordArtsParamId` → `SwordArtsParam` row → **art ID** (u16 @ offset 24) → **TAE a(600 + artID)** holding the skill animations (one TAE per art; 304 present a600–a999).
 * Slot IDs inside the art TAE: 040000 start, 040005 start-without-FP, 040010/040015 follow-ups, 040050+ stance arts, 040080+ rolling; weapon-size variants are offsets (+200 large, +300 polearm, +5900 small shield…) chosen in HKS `GetSwordArtsDiffCategory`. Arts **not in the HKS table default to the single base animation** (nil-safe in the community HKS), and `SwordArtPutOppositeWeapon` is nil-safe too → a new art needs **no HKS edits**.
