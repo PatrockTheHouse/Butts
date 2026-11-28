@@ -190,19 +190,24 @@ def append_files(bhd: bytes, bdt_src: Path, bdt_dst: Path, new_files: list, ids=
                  progress=None) -> bytes:
     """Copy bdt_src to bdt_dst and append new_files [(name, data), ...] 16-aligned; return the new header bytes.
     `name` is the full binder path (e.g. '00_Solo\\MENU_Knowledge_30000.tpf.dcx'); an existing entry of that
-    name is re-pointed at the new data. New ids continue after the largest id unless `ids` is given."""
+    name is re-pointed at the new data. New ids continue after the largest id unless `ids` is given. With
+    bdt_dst == bdt_src the data is appended in place (nothing existing is rewritten)."""
     bdt_src, bdt_dst = Path(bdt_src), Path(bdt_dst)
-    if bdt_src.resolve() == bdt_dst.resolve():
-        raise ValueError("the data file would be overwritten in place; write the pair somewhere else")
+    in_place = bdt_src.resolve() == bdt_dst.resolve()
     header = BHF4.read(bhd)
     with bdt_src.open("rb") as f:
         magic = f.read(4)
     if magic != b"BDF4":
         raise ValueError(f"{bdt_src}: not a BDF4 data file ({magic!r})")
-    bdt_dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(bdt_src, bdt_dst)
-    if progress:
-        progress(f"copied {bdt_src.name} ({bdt_dst.stat().st_size / 1e9:.2f} GB)")
+    if in_place:
+        # appending only: the existing bytes are never touched, and the header is written by the caller afterwards
+        if progress:
+            progress(f"appending to {bdt_src} in place ({bdt_src.stat().st_size / 1e9:.2f} GB)")
+    else:
+        bdt_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(bdt_src, bdt_dst)
+        if progress:
+            progress(f"copied {bdt_src.name} ({bdt_dst.stat().st_size / 1e9:.2f} GB)")
     next_id = max((e.id for e in header.entries), default=-1) + 1
     with bdt_dst.open("r+b") as f:
         f.seek(0, 2)
